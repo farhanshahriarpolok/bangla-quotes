@@ -12,6 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
     "html-to-image": "^1.11.13",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",

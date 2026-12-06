@@ -1,16 +1,23 @@
 /**
- * Phase 1 stub. No LLM call. Phase 2 replaces stub.
+ * Phase 2: real Gemini. Client falls back to famous quotes on 502.
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { isEmotion, pickEmotionFromText } from './_lib/emotions'
+import { generateQuoteWithGemini } from './_lib/gemini'
 import { checkRateLimit } from './_lib/rateLimit'
 import { EXTREME_RESPONSE_MESSAGE, detectExtreme } from './_lib/safety'
-import { makeStubQuote } from './_lib/stub'
+import { mapEmotionToTheme } from './_lib/themes'
 import type { ApiBlocked, ApiError, Emotion, QuoteResponse } from './_lib/types'
 
 interface GenerateQuoteBody {
   userText?: unknown
   emotionHint?: unknown
+}
+
+interface ParsedGeminiOutput {
+  quote?: unknown
+  emotion?: unknown
+  usedSpecificDetail?: unknown
 }
 
 function parseBody(rawBody: unknown): GenerateQuoteBody | null {
@@ -46,10 +53,15 @@ function extractClientIp(req: VercelRequest): string {
   return req.socket?.remoteAddress ?? 'unknown'
 }
 
-export default function handler(
+function sendGenerationFailed(res: VercelResponse): void {
+  const body: ApiError = { error: 'GENERATION_FAILED', isFallback: true }
+  res.status(502).json(body)
+}
+
+export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
-): void {
+): Promise<void> {
   if (req.method !== 'POST') {
     const body: ApiError = { error: 'METHOD_NOT_ALLOWED' }
     res.status(405).json(body)
@@ -92,11 +104,76 @@ export default function handler(
     return
   }
 
-  const emotion: Emotion =
-    parsedBody.emotionHint && isEmotion(parsedBody.emotionHint)
-      ? parsedBody.emotionHint
-      : pickEmotionFromText(trimmedText)
+  const apiKey = process.env.GEMINI_API_KEY?.trim()
+  if (!apiKey) {
+    const body: ApiError = { error: 'CONFIG_MISSING' }
+    res.status(500).json(body)
+    return
+  }
 
-  const quoteResponse: QuoteResponse = makeStubQuote(emotion)
-  res.status(200).json(quoteResponse)
+  const validHint: Emotion | undefined = isEmotion(parsedBody.emotionHint)
+    ? parsedBody.emotionHint
+    : undefined
+
+  try {
+    const result = await generateQuoteWithGemini(apiKey, trimmedText, validHint)
+
+    let parsed: ParsedGeminiOutput
+    try {
+      const raw: unknown = JSON.parse(result.text)
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        sendGenerationFailed(res)
+        return
+      }
+      parsed = raw as ParsedGeminiOutput
+    } catch {
+      sendGenerationFailed(res)
+      return
+    }
+
+    if (typeof parsed.quote !== 'string') {
+      sendGenerationFailed(res)
+      return
+    }
+
+    const trimmedQuote = parsed.quote.trim()
+    if (trimmedQuote.length < 5 || trimmedQuote.length > 300) {
+      sendGenerationFailed(res)
+      return
+    }
+
+    if (detectExtreme(trimmedQuote)) {
+      sendGenerationFailed(res)
+      return
+    }
+
+    const emotion: Emotion = validHint
+      ? validHint
+      : isEmotion(parsed.emotion)
+        ? parsed.emotion
+        : pickEmotionFromText(trimmedText)
+
+    console.info(
+      JSON.stringify({
+        ip,
+        emotion,
+        latency_ms: result.latencyMs,
+        usedSpecificDetail:
+          typeof parsed.usedSpecificDetail === 'string'
+            ? parsed.usedSpecificDetail
+            : null,
+        fallback: false,
+      }),
+    )
+
+    const quoteResponse: QuoteResponse = {
+      quote: trimmedQuote,
+      emotion,
+      suggestedTheme: mapEmotionToTheme(emotion),
+      isFallback: false,
+    }
+    res.status(200).json(quoteResponse)
+  } catch {
+    sendGenerationFailed(res)
+  }
 }
