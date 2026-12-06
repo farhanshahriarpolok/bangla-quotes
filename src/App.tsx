@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import { BANGLA_QUOTES, type Quote } from './data/quotes'
+import { QUOTE_THEMES, type Theme } from './data/themes'
 import { QuoteCard } from './components/QuoteCard'
+import { ThemeSelector } from './components/ThemeSelector'
 
 function getRandomQuote(excludeId?: string): Quote {
   if (BANGLA_QUOTES.length <= 1) {
@@ -15,6 +17,7 @@ function getRandomQuote(excludeId?: string): Quote {
 
 function App() {
   const [currentQuote, setCurrentQuote] = useState<Quote>(() => getRandomQuote())
+  const [currentTheme, setCurrentTheme] = useState<Theme>(QUOTE_THEMES[0])
 
   const generateRandomQuote = () => {
     setCurrentQuote((prev) => getRandomQuote(prev.id))
@@ -31,12 +34,20 @@ function App() {
           Bangla Quote Generator
         </h1>
 
-        <QuoteCard quote={currentQuote} />
+        <QuoteCard quote={currentQuote} theme={currentTheme} />
+
+        <div className="mt-6">
+          <ThemeSelector
+            themes={QUOTE_THEMES}
+            currentTheme={currentTheme}
+            onSelectTheme={setCurrentTheme}
+          />
+        </div>
 
         <button
           type="button"
           onClick={generateRandomQuote}
-          className="mt-8 inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-indigo-950/60 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/25 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+          className="mt-6 inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-indigo-950/60 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/25 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
         >
           <Sparkles className="w-5 h-5" aria-hidden="true" />
           <span>নতুন উক্তি</span>
