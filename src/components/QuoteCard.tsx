@@ -1,6 +1,5 @@
 import { forwardRef } from 'react'
 import { Quote as QuoteIcon } from 'lucide-react'
-import type { Quote } from '../data/quotes'
 import type { Theme } from '../data/themes'
 
 export type AspectRatio = '1:1' | '9:16'
@@ -27,7 +26,7 @@ const FONT_SIZE_CLASSES: Record<AspectRatio, Record<QuoteFontSize, string>> = {
 }
 
 type QuoteCardProps = {
-  quote: Quote
+  quote: { text: string; author?: string }
   theme: Theme
   aspectRatio: AspectRatio
   fontFamily: QuoteFontFamily
@@ -58,11 +57,13 @@ export const QuoteCard = forwardRef<HTMLDivElement, QuoteCardProps>(
           >
             {quote.text}
           </blockquote>
-          <p
-            className={`font-sans text-base md:text-lg mt-6 text-right transition-colors duration-300 ${theme.authorColor}`}
-          >
-            — {quote.author}
-          </p>
+          {quote.author && quote.author.trim().length > 0 && (
+            <p
+              className={`font-sans text-base md:text-lg mt-6 text-right transition-colors duration-300 ${theme.authorColor}`}
+            >
+              — {quote.author}
+            </p>
+          )}
         </div>
       </div>
     )
