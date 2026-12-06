@@ -4,7 +4,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { isEmotion, pickEmotionFromText } from './_lib/emotions'
 import { checkRateLimit } from './_lib/rateLimit'
-import { CRISIS_RESPONSE_MESSAGE, detectCrisis } from './_lib/safety'
+import { EXTREME_RESPONSE_MESSAGE, detectExtreme } from './_lib/safety'
 import { makeStubQuote } from './_lib/stub'
 import type { ApiBlocked, ApiError, Emotion, QuoteResponse } from './_lib/types'
 
@@ -82,11 +82,11 @@ export default function handler(
     return
   }
 
-  if (detectCrisis(trimmedText)) {
+  if (detectExtreme(trimmedText)) {
     const blocked: ApiBlocked = {
       blocked: true,
-      reason: 'crisis',
-      message: CRISIS_RESPONSE_MESSAGE,
+      reason: 'extreme',
+      message: EXTREME_RESPONSE_MESSAGE,
     }
     res.status(200).json(blocked)
     return

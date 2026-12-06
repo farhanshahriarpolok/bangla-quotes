@@ -22,10 +22,11 @@ export interface QuoteResponse extends GeneratedQuote {}
 export type ApiError = {
   error: string
   message?: string
+  isFallback?: boolean
 }
 
 export type ApiBlocked = {
   blocked: true
-  reason: 'crisis'
+  reason: 'extreme'
   message: string
 }
