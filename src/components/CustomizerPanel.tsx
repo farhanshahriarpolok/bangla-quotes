@@ -35,7 +35,7 @@ export function CustomizerPanel({
   return (
     <section
       aria-label="Typography customization"
-      className="w-full max-w-md bg-slate-900/50 backdrop-blur-md border border-slate-800 rounded-2xl p-4 flex flex-col gap-4"
+      className="w-full max-w-md bg-slate-900/50 backdrop-blur-md border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-4"
     >
       <div className="flex flex-col gap-2">
         <span
@@ -58,7 +58,7 @@ export function CustomizerPanel({
                 data-font-family={option.value}
                 aria-pressed={isActive}
                 onClick={() => setFontFamily(option.value)}
-                className={`px-3 py-2 rounded-xl border text-xs sm:text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${option.previewClass} ${
+                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl border text-xs sm:text-sm leading-tight text-center font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${option.previewClass} ${
                   isActive
                     ? 'bg-indigo-600 text-white shadow-sm border-indigo-500/60'
                     : 'bg-white/5 text-slate-300 border-white/10 hover:text-white hover:bg-white/10'
@@ -92,7 +92,7 @@ export function CustomizerPanel({
                 data-font-size={option.value}
                 aria-pressed={isActive}
                 onClick={() => setFontSize(option.value)}
-                className={`px-3 py-2 rounded-xl border text-xs sm:text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl border text-xs sm:text-sm leading-tight text-center font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                   isActive
                     ? 'bg-indigo-600 text-white shadow-sm border-indigo-500/60'
                     : 'bg-white/5 text-slate-300 border-white/10 hover:text-white hover:bg-white/10'

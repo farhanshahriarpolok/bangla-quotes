@@ -46,7 +46,7 @@ export const QuoteCard = forwardRef<HTMLDivElement, QuoteCardProps>(
     return (
       <div
         ref={ref}
-        className={`relative overflow-hidden border rounded-3xl shadow-2xl transition-all duration-300 ${aspectClasses} ${theme.bgGradient} ${theme.cardBg}`}
+        className={`relative overflow-hidden border rounded-3xl shadow-2xl transition-all duration-300 animate-fade-in-up ${aspectClasses} ${theme.bgGradient} ${theme.cardBg}`}
       >
         <QuoteIcon
           aria-hidden="true"

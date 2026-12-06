@@ -15,7 +15,7 @@ export function ThemeSelector({
     <div
       role="group"
       aria-label="Theme selector"
-      className="flex flex-wrap items-center justify-center gap-3 bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-full border border-white/20"
+      className="max-w-full flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 bg-white/10 backdrop-blur-md px-3.5 sm:px-4 py-2.5 rounded-2xl sm:rounded-full border border-white/20"
     >
       {themes.map((theme) => {
         const isSelected = theme.id === currentTheme.id
@@ -28,7 +28,7 @@ export function ThemeSelector({
             aria-pressed={isSelected}
             title={theme.name}
             data-theme-id={theme.id}
-            className={`relative flex items-center justify-center w-8 h-8 rounded-full border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${theme.bgGradient} ${theme.cardBg} ${
+            className={`relative flex items-center justify-center w-8 h-8 shrink-0 rounded-full border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${theme.bgGradient} ${theme.cardBg} ${
               isSelected
                 ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-950 scale-110'
                 : 'opacity-80 hover:opacity-100 hover:scale-105'
@@ -43,7 +43,7 @@ export function ThemeSelector({
       })}
       <span
         aria-live="polite"
-        className="text-xs font-medium text-slate-200 pl-1 pr-1.5 min-w-[4.75rem] text-center select-none"
+        className="text-xs font-medium text-slate-200 pl-1 pr-1.5 min-w-[4.75rem] whitespace-nowrap text-center select-none"
       >
         {currentTheme.name}
       </span>
