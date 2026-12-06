@@ -3,8 +3,14 @@ import { Download, Sparkles } from 'lucide-react'
 import { toPng } from 'html-to-image'
 import { BANGLA_QUOTES, type Quote } from './data/quotes'
 import { QUOTE_THEMES, type Theme } from './data/themes'
-import { QuoteCard, type AspectRatio } from './components/QuoteCard'
+import {
+  QuoteCard,
+  type AspectRatio,
+  type QuoteFontFamily,
+  type QuoteFontSize,
+} from './components/QuoteCard'
 import { ThemeSelector } from './components/ThemeSelector'
+import { CustomizerPanel } from './components/CustomizerPanel'
 
 function getRandomQuote(excludeId?: string): Quote {
   if (BANGLA_QUOTES.length <= 1) {
@@ -21,6 +27,8 @@ function App() {
   const [currentQuote, setCurrentQuote] = useState<Quote>(() => getRandomQuote())
   const [currentTheme, setCurrentTheme] = useState<Theme>(QUOTE_THEMES[0])
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>('1:1')
+  const [fontFamily, setFontFamily] = useState<QuoteFontFamily>('tiro')
+  const [fontSize, setFontSize] = useState<QuoteFontSize>('md')
   const [isExporting, setIsExporting] = useState(false)
 
   const generateRandomQuote = () => {
@@ -67,9 +75,11 @@ function App() {
           quote={currentQuote}
           theme={currentTheme}
           aspectRatio={aspectRatio}
+          fontFamily={fontFamily}
+          fontSize={fontSize}
         />
 
-        <div className="mt-6 flex flex-col items-center gap-4">
+        <div className="mt-6 w-full flex flex-col items-center gap-4">
           <div
             role="group"
             aria-label="Aspect ratio selector"
@@ -107,6 +117,13 @@ function App() {
             themes={QUOTE_THEMES}
             currentTheme={currentTheme}
             onSelectTheme={setCurrentTheme}
+          />
+
+          <CustomizerPanel
+            fontFamily={fontFamily}
+            setFontFamily={setFontFamily}
+            fontSize={fontSize}
+            setFontSize={setFontSize}
           />
         </div>
 

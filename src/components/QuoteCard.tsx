@@ -4,22 +4,44 @@ import type { Quote } from '../data/quotes'
 import type { Theme } from '../data/themes'
 
 export type AspectRatio = '1:1' | '9:16'
+export type QuoteFontFamily = 'sans' | 'tiro' | 'anek'
+export type QuoteFontSize = 'sm' | 'md' | 'lg'
+
+const FONT_FAMILY_CLASSES: Record<QuoteFontFamily, string> = {
+  sans: 'font-sans',
+  tiro: 'font-tiro',
+  anek: 'font-anek',
+}
+
+const FONT_SIZE_CLASSES: Record<AspectRatio, Record<QuoteFontSize, string>> = {
+  '1:1': {
+    sm: 'text-xl md:text-2xl',
+    md: 'text-2xl md:text-3xl',
+    lg: 'text-3xl md:text-4xl',
+  },
+  '9:16': {
+    sm: 'text-lg md:text-xl',
+    md: 'text-xl md:text-2xl',
+    lg: 'text-2xl md:text-3xl',
+  },
+}
 
 type QuoteCardProps = {
   quote: Quote
   theme: Theme
   aspectRatio: AspectRatio
+  fontFamily: QuoteFontFamily
+  fontSize: QuoteFontSize
 }
 
 export const QuoteCard = forwardRef<HTMLDivElement, QuoteCardProps>(
-  ({ quote, theme, aspectRatio }, ref) => {
+  ({ quote, theme, aspectRatio, fontFamily, fontSize }, ref) => {
     const isStory = aspectRatio === '9:16'
     const aspectClasses = isStory
       ? 'aspect-[9/16] w-full max-w-[380px] flex flex-col justify-center p-7 md:p-9'
       : 'aspect-square w-full max-w-[500px] flex flex-col justify-center p-8 md:p-10'
-    const quoteTextClasses = isStory
-      ? 'text-xl md:text-2xl leading-relaxed'
-      : 'text-2xl md:text-3xl leading-relaxed'
+    const fontFamilyClass = FONT_FAMILY_CLASSES[fontFamily]
+    const fontSizeClass = FONT_SIZE_CLASSES[aspectRatio][fontSize]
 
     return (
       <div
@@ -32,7 +54,7 @@ export const QuoteCard = forwardRef<HTMLDivElement, QuoteCardProps>(
         />
         <div className="relative z-10">
           <blockquote
-            className={`font-tiro ${quoteTextClasses} text-center transition-colors duration-300 ${theme.textColor}`}
+            className={`${fontFamilyClass} ${fontSizeClass} leading-relaxed text-center transition-colors duration-300 ${theme.textColor}`}
           >
             {quote.text}
           </blockquote>
