@@ -15,6 +15,7 @@ dist-ssr
 .env.*.local
 *.local
 phase2-samples.md
+phase3-screenshots/
 
 # Editor directories and files
 .vscode/*

@@ -30,3 +30,10 @@ export type ApiBlocked = {
   reason: 'extreme'
   message: string
 }
+
+export interface QuoteHistoryItem {
+  text: string
+  emotion: Emotion
+  suggestedTheme?: string
+  ts: number
+}
