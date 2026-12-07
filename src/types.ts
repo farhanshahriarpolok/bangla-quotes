@@ -9,6 +9,15 @@ export type Emotion =
   | 'gratitude'
   | 'anxiety'
   | 'patriotism'
+  | 'resentment'
+  | 'despair'
+  | 'secret'
+  | 'waiting'
+  | 'guilt'
+  | 'annoyance'
+  | 'fear'
+  | 'conflict'
+  | 'indifference'
 
 export interface GeneratedQuote {
   quote: string

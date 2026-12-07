@@ -15,6 +15,15 @@ const EMOTION_TO_THEME: Record<Emotion, ThemeId> = {
   gratitude: 'vintage',
   anxiety: 'dark-glass',
   patriotism: 'neon',
+  resentment: 'ocean',
+  despair: 'midnight',
+  secret: 'dark-glass',
+  waiting: 'vintage',
+  guilt: 'midnight',
+  annoyance: 'neon',
+  fear: 'dark-glass',
+  conflict: 'ocean',
+  indifference: 'dark-glass',
 }
 
 export function mapEmotionToTheme(emotion: Emotion): ThemeId {

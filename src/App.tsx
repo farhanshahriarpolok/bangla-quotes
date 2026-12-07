@@ -121,6 +121,7 @@ function App() {
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>('1:1')
   const [fontFamily, setFontFamily] = useState<QuoteFontFamily>('tiro')
   const [fontSize, setFontSize] = useState<QuoteFontSize>('md')
+  const [exportThemeMode, setExportThemeMode] = useState<'dark' | 'light'>('dark')
   const [isExporting, setIsExporting] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
   const [isToastVisible, setIsToastVisible] = useState(false)
@@ -393,7 +394,11 @@ function App() {
         pixelRatio: 2,
         cacheBust: true,
         backgroundColor:
-          currentTheme.id === 'dark-glass' ? '#020617' : undefined,
+          exportThemeMode === 'light'
+            ? '#FDFDFD'
+            : currentTheme.id === 'dark-glass'
+              ? '#020617'
+              : undefined,
       })
       const link = document.createElement('a')
       link.href = dataUrl
@@ -437,7 +442,11 @@ function App() {
 
         <div className="w-full flex flex-col items-center">
           {status === 'loading' ? (
-            <LoadingCard aspectRatio={aspectRatio} theme={currentTheme} />
+            <LoadingCard
+              aspectRatio={aspectRatio}
+              theme={currentTheme}
+              themeMode={exportThemeMode}
+            />
           ) : status === 'success' && generatedQuote ? (
             <QuoteCard
               key={generatedQuote.id}
@@ -447,6 +456,7 @@ function App() {
               aspectRatio={aspectRatio}
               fontFamily={fontFamily}
               fontSize={fontSize}
+              themeMode={exportThemeMode}
             />
           ) : status === 'fallback' && fallbackQuote ? (
             <>
@@ -461,6 +471,7 @@ function App() {
                 aspectRatio={aspectRatio}
                 fontFamily={fontFamily}
                 fontSize={fontSize}
+                themeMode={exportThemeMode}
               />
             </>
           ) : status === 'blocked' ? (
@@ -484,6 +495,7 @@ function App() {
               aspectRatio={aspectRatio}
               fontFamily={fontFamily}
               fontSize={fontSize}
+              themeMode={exportThemeMode}
             />
           ) : (
             <>
@@ -495,6 +507,7 @@ function App() {
                 aspectRatio={aspectRatio}
                 fontFamily={fontFamily}
                 fontSize={fontSize}
+                themeMode={exportThemeMode}
               />
               {showWelcomeHint && (
                 <p
@@ -561,6 +574,42 @@ function App() {
               <Download className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>{isExporting ? 'Exporting...' : 'Download Image'}</span>
             </button>
+
+            <div
+              role="group"
+              aria-label="Card theme mode"
+              className="min-h-[44px] inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-md pl-3.5 pr-1.5 py-1 rounded-full border border-white/20"
+            >
+              <span className="text-xs font-medium text-slate-300 select-none">
+                Card:
+              </span>
+              <button
+                type="button"
+                data-card-theme-mode="dark"
+                aria-pressed={exportThemeMode === 'dark'}
+                onClick={() => setExportThemeMode('dark')}
+                className={`min-h-[34px] px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  exportThemeMode === 'dark'
+                    ? 'bg-white text-slate-950 shadow-sm'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                Dark
+              </button>
+              <button
+                type="button"
+                data-card-theme-mode="light"
+                aria-pressed={exportThemeMode === 'light'}
+                onClick={() => setExportThemeMode('light')}
+                className={`min-h-[34px] px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  exportThemeMode === 'light'
+                    ? 'bg-white text-slate-950 shadow-sm'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                Light
+              </button>
+            </div>
           </div>
         )}
 

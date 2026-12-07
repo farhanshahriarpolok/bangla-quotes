@@ -3,6 +3,9 @@ import { EMOTIONS } from './emotions'
 import { SYSTEM_PROMPT, buildUserPrompt } from './prompt'
 import type { Emotion } from './types'
 
+export const PRIMARY_GEMINI_MODEL = 'gemini-3.5-flash-lite'
+export const FALLBACK_GEMINI_MODEL = 'gemini-3.1-flash-lite'
+
 export interface GeminiQuoteResult {
   text: string
   latencyMs: number
@@ -12,7 +15,9 @@ export async function generateQuoteWithGemini(
   apiKey: string,
   userText: string,
   emotionHint?: Emotion,
-  timeoutMs = 15_000,
+  timeoutMs = 25_000,
+  maxOutputTokens = 800,
+  model: string = PRIMARY_GEMINI_MODEL,
 ): Promise<GeminiQuoteResult> {
   const ai = new GoogleGenAI({ apiKey })
   const controller = new AbortController()
@@ -29,7 +34,7 @@ export async function generateQuoteWithGemini(
   })
 
   const requestPromise = ai.models.generateContent({
-    model: 'gemini-3.5-flash-lite',
+    model,
     contents: buildUserPrompt(userText, emotionHint),
     config: {
       systemInstruction: SYSTEM_PROMPT,
@@ -43,8 +48,8 @@ export async function generateQuoteWithGemini(
         },
         required: ['quote', 'emotion'],
       },
-      temperature: 0.95,
-      maxOutputTokens: 400,
+      temperature: 0.9,
+      maxOutputTokens,
       abortSignal: controller.signal,
     },
   })
