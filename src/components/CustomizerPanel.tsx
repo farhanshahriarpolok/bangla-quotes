@@ -35,19 +35,19 @@ export function CustomizerPanel({
   return (
     <section
       aria-label="Typography customization"
-      className="w-full max-w-md bg-slate-900/50 backdrop-blur-md border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-4"
+      className="w-full bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl p-4 sm:p-5 shadow-xl flex flex-col gap-4"
     >
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         <span
           id="font-family-label"
-          className="text-xs font-semibold uppercase tracking-wider text-slate-400"
+          className="text-xs font-semibold uppercase tracking-wider text-slate-400 px-1"
         >
           Font Family
         </span>
         <div
           role="group"
           aria-labelledby="font-family-label"
-          className="grid grid-cols-3 gap-2"
+          className="grid grid-cols-3 gap-2.5"
         >
           {FONT_FAMILY_OPTIONS.map((option) => {
             const isActive = fontFamily === option.value
@@ -58,10 +58,10 @@ export function CustomizerPanel({
                 data-font-family={option.value}
                 aria-pressed={isActive}
                 onClick={() => setFontFamily(option.value)}
-                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl border text-xs sm:text-sm leading-tight text-center font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${option.previewClass} ${
+                className={`min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl border text-xs sm:text-sm leading-tight text-center font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${option.previewClass} ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-sm border-indigo-500/60'
-                    : 'bg-white/5 text-slate-300 border-white/10 hover:text-white hover:bg-white/10'
+                    ? 'bg-gradient-to-r from-violet-600/90 to-indigo-600/90 text-white border-indigo-400/40 shadow-md shadow-indigo-500/20'
+                    : 'bg-white/5 text-slate-300 border-white/10 hover:text-white hover:bg-white/10 hover:border-white/20'
                 }`}
               >
                 {option.label}
@@ -71,17 +71,17 @@ export function CustomizerPanel({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         <span
           id="font-size-label"
-          className="text-xs font-semibold uppercase tracking-wider text-slate-400"
+          className="text-xs font-semibold uppercase tracking-wider text-slate-400 px-1"
         >
           Font Size
         </span>
         <div
           role="group"
           aria-labelledby="font-size-label"
-          className="grid grid-cols-3 gap-2"
+          className="grid grid-cols-3 gap-2.5"
         >
           {FONT_SIZE_OPTIONS.map((option) => {
             const isActive = fontSize === option.value
@@ -92,10 +92,10 @@ export function CustomizerPanel({
                 data-font-size={option.value}
                 aria-pressed={isActive}
                 onClick={() => setFontSize(option.value)}
-                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl border text-xs sm:text-sm leading-tight text-center font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                className={`min-h-[44px] px-2.5 sm:px-3 py-2 rounded-xl border text-xs sm:text-sm leading-tight text-center font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-sm border-indigo-500/60'
-                    : 'bg-white/5 text-slate-300 border-white/10 hover:text-white hover:bg-white/10'
+                    ? 'bg-gradient-to-r from-violet-600/90 to-indigo-600/90 text-white border-indigo-400/40 shadow-md shadow-indigo-500/20'
+                    : 'bg-white/5 text-slate-300 border-white/10 hover:text-white hover:bg-white/10 hover:border-white/20'
                 }`}
               >
                 {option.label}

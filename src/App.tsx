@@ -412,16 +412,33 @@ function App() {
   const showWelcomeHint =
     status === 'idle' && history.length === 0 && !hasCompletedFirstGen
 
+  const secondaryGlassButtonClass =
+    'bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 active:scale-[0.98] rounded-xl px-4 py-2.5 min-h-[44px] text-sm font-medium text-slate-100 transition-all duration-200 inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950'
+
   return (
-    <main className="relative overflow-hidden min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 pb-20 bg-slate-950 text-slate-100">
+    <main className="relative overflow-x-hidden min-h-screen bg-slate-950 text-slate-100">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 h-96 w-[36rem] rounded-full bg-indigo-600/15 blur-3xl"
+        className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 h-[28rem] w-[44rem] rounded-full bg-purple-600/20 blur-3xl"
       />
-      <div className="relative z-10 w-full flex flex-col items-center">
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-50 mb-6 sm:mb-8 text-center">
-          Bangla Quote Generator
-        </h1>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 left-1/3 -translate-x-1/2 h-80 w-[34rem] rounded-full bg-blue-600/15 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-48 left-2/3 -translate-x-1/2 h-72 w-[30rem] rounded-full bg-indigo-500/10 blur-3xl"
+      />
+
+      <div className="relative z-10 w-full max-w-2xl mx-auto px-4 py-8 sm:py-12 pb-20 space-y-8">
+        <header className="text-center space-y-2">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight bg-gradient-to-b from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">
+            Bangla Quote Generator
+          </h1>
+          <p className="text-sm sm:text-base text-slate-400">
+            মনের অগোছালো কথাগুলোকে সুন্দর করে সাজাও
+          </p>
+        </header>
 
         <FeelingInput onSubmit={handleSubmit} isLoading={isLoading} />
 
@@ -467,7 +484,7 @@ function App() {
           ) : status === 'blocked' ? (
             <div
               role="status"
-              className="w-full max-w-[500px] rounded-3xl border border-slate-800/80 bg-slate-900/60 backdrop-blur-md p-8 md:p-10 shadow-2xl flex flex-col items-center justify-center text-center gap-4"
+              className="w-full max-w-[500px] rounded-3xl border border-white/10 bg-white/5 backdrop-blur-lg p-8 md:p-10 shadow-2xl shadow-black/40 flex flex-col items-center justify-center text-center gap-4"
             >
               <div className="w-12 h-12 rounded-full bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
                 <HeartHandshake className="w-6 h-6" aria-hidden="true" />
@@ -500,7 +517,7 @@ function App() {
               {showWelcomeHint && (
                 <p
                   data-testid="welcome-hint"
-                  className="mt-3 text-xs sm:text-sm text-slate-400 text-center"
+                  className="mt-4 text-xs sm:text-sm text-slate-400 text-center"
                 >
                   নিজের কথায় একটা উক্তি বানাতে উপরে লেখো
                 </p>
@@ -509,128 +526,132 @@ function App() {
           )}
         </div>
 
-        {status !== 'blocked' && (
-          <>
-            <div className="mt-6 w-full flex justify-center">
-              <BackgroundSelector
-                backgrounds={CARD_BACKGROUNDS}
-                selectedBgId={selectedBgId}
-                onSelect={setSelectedBgId}
-              />
+        <div className="w-full space-y-6">
+          {status !== 'blocked' && (
+            <div className="w-full flex flex-col items-center gap-3">
+              <div className="w-full max-w-md flex justify-center">
+                {status === 'success' ? (
+                  <button
+                    type="button"
+                    onClick={handleRegenerate}
+                    disabled={isLoading}
+                    className={`${secondaryGlassButtonClass} w-full`}
+                  >
+                    <RefreshCw className="w-4 h-4 shrink-0 text-indigo-300" aria-hidden="true" />
+                    <span>আরেকটা</span>
+                  </button>
+                ) : status === 'fallback' ? (
+                  <button
+                    type="button"
+                    onClick={handleRetry}
+                    disabled={isLoading}
+                    className={`${secondaryGlassButtonClass} w-full`}
+                  >
+                    <RefreshCw className="w-4 h-4 shrink-0 text-indigo-300" aria-hidden="true" />
+                    <span>আবার AI দিয়ে চেষ্টা</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleNextClassicQuote}
+                    disabled={isLoading}
+                    className={`${secondaryGlassButtonClass} w-full`}
+                  >
+                    <Sparkles className="w-4 h-4 shrink-0 text-violet-300" aria-hidden="true" />
+                    <span>নতুন উক্তি</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-center gap-3 w-full max-w-md">
+                <button
+                  type="button"
+                  onClick={handleCopyText}
+                  disabled={isLoading}
+                  className={`${secondaryGlassButtonClass} w-full sm:flex-1`}
+                >
+                  <Copy className="w-4 h-4 shrink-0 text-slate-300" aria-hidden="true" />
+                  <span>Copy Text</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  disabled={isExporting || isLoading}
+                  className={`${secondaryGlassButtonClass} w-full sm:flex-1`}
+                >
+                  <Download className="w-4 h-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                  <span>{isExporting ? 'Exporting...' : 'Download Image'}</span>
+                </button>
+              </div>
             </div>
+          )}
 
-            <div className="mt-5 w-full max-w-xl flex flex-wrap items-center justify-center gap-3">
-              {status === 'success' ? (
-                <button
-                  type="button"
-                  onClick={handleRegenerate}
-                  disabled={isLoading}
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-indigo-950/60 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/25 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-                >
-                  <RefreshCw className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  <span>আরেকটা</span>
-                </button>
-              ) : status === 'fallback' ? (
-                <button
-                  type="button"
-                  onClick={handleRetry}
-                  disabled={isLoading}
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-indigo-950/60 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/25 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-                >
-                  <RefreshCw className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  <span>আবার AI দিয়ে চেষ্টা</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleNextClassicQuote}
-                  disabled={isLoading}
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-indigo-950/60 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/25 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-                >
-                  <Sparkles className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  <span>নতুন উক্তি</span>
-                </button>
-              )}
+          {status !== 'blocked' && (
+            <BackgroundSelector
+              backgrounds={CARD_BACKGROUNDS}
+              selectedBgId={selectedBgId}
+              onSelect={setSelectedBgId}
+            />
+          )}
 
+          <div className="w-full flex flex-col items-center space-y-6">
+            <div
+              role="group"
+              aria-label="Aspect ratio selector"
+              className="inline-flex items-center gap-1.5 bg-white/5 backdrop-blur-lg p-1.5 rounded-2xl border border-white/10 shadow-lg"
+            >
               <button
                 type="button"
-                onClick={handleCopyText}
-                disabled={isLoading}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-slate-100 shadow-lg shadow-slate-950/50 transition-all duration-200 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                data-aspect-ratio="1:1"
+                aria-pressed={aspectRatio === '1:1'}
+                onClick={() => setAspectRatio('1:1')}
+                className={`min-h-[40px] px-4 py-1.5 rounded-xl text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  aspectRatio === '1:1'
+                    ? 'bg-gradient-to-r from-violet-600/90 to-indigo-600/90 text-white shadow-md shadow-indigo-500/20'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                }`}
               >
-                <Copy className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>Copy Text</span>
+                Post (1:1)
               </button>
-
               <button
                 type="button"
-                onClick={handleDownload}
-                disabled={isExporting || isLoading}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-slate-950 shadow-lg shadow-emerald-950/60 transition-all duration-200 hover:from-emerald-400 hover:to-teal-400 hover:shadow-emerald-500/25 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                data-aspect-ratio="9:16"
+                aria-pressed={aspectRatio === '9:16'}
+                onClick={() => setAspectRatio('9:16')}
+                className={`min-h-[40px] px-4 py-1.5 rounded-xl text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                  aspectRatio === '9:16'
+                    ? 'bg-gradient-to-r from-violet-600/90 to-indigo-600/90 text-white shadow-md shadow-indigo-500/20'
+                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                }`}
               >
-                <Download className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>{isExporting ? 'Exporting...' : 'Download Image'}</span>
+                Story (9:16)
               </button>
             </div>
-          </>
-        )}
 
-        <div className="mt-6 w-full flex flex-col items-center gap-4">
-          <div
-            role="group"
-            aria-label="Aspect ratio selector"
-            className="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-md p-1.5 rounded-full border border-white/20"
-          >
-            <button
-              type="button"
-              data-aspect-ratio="1:1"
-              aria-pressed={aspectRatio === '1:1'}
-              onClick={() => setAspectRatio('1:1')}
-              className={`min-h-[40px] px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
-                aspectRatio === '1:1'
-                  ? 'bg-white text-slate-950 shadow-sm'
-                  : 'text-slate-300 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              Post (1:1)
-            </button>
-            <button
-              type="button"
-              data-aspect-ratio="9:16"
-              aria-pressed={aspectRatio === '9:16'}
-              onClick={() => setAspectRatio('9:16')}
-              className={`min-h-[40px] px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
-                aspectRatio === '9:16'
-                  ? 'bg-white text-slate-950 shadow-sm'
-                  : 'text-slate-300 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              Story (9:16)
-            </button>
+            <CustomizerPanel
+              fontFamily={fontFamily}
+              setFontFamily={setFontFamily}
+              fontSize={fontSize}
+              setFontSize={setFontSize}
+            />
           </div>
-
-          <CustomizerPanel
-            fontFamily={fontFamily}
-            setFontFamily={setFontFamily}
-            fontSize={fontSize}
-            setFontSize={setFontSize}
-          />
         </div>
 
         <section
           aria-label="সাম্প্রতিক তৈরি উক্তি"
-          className="mt-6 w-full max-w-2xl bg-slate-900/50 backdrop-blur-md border border-slate-800/80 rounded-2xl overflow-hidden"
+          className="w-full bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl overflow-hidden shadow-xl"
         >
           <button
             type="button"
             onClick={() => setIsHistoryOpen((prev) => !prev)}
             aria-expanded={isHistoryOpen}
-            className="w-full min-h-[48px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left text-sm font-semibold text-slate-200 hover:bg-white/5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="w-full min-h-[52px] px-5 py-3.5 flex items-center justify-between gap-3 text-left text-sm font-semibold text-slate-200 hover:bg-white/5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
-            <span className="inline-flex items-center gap-2">
-              <History className="w-4 h-4 text-indigo-400 shrink-0" aria-hidden="true" />
+            <span className="inline-flex items-center gap-2.5">
+              <History className="w-4 h-4 text-indigo-300 shrink-0" aria-hidden="true" />
               <span>সাম্প্রতিক উক্তি</span>
-              <span className="inline-flex items-center justify-center rounded-full bg-indigo-500/20 border border-indigo-400/30 px-2 py-0.5 text-xs font-medium text-indigo-200">
+              <span className="inline-flex items-center justify-center rounded-full bg-indigo-500/20 border border-indigo-400/30 px-2.5 py-0.5 text-xs font-medium text-indigo-200">
                 {history.length}
               </span>
             </span>
@@ -642,13 +663,13 @@ function App() {
           </button>
 
           {isHistoryOpen && (
-            <div className="border-t border-slate-800/80 p-3 sm:p-4">
+            <div className="border-t border-white/10 p-4 sm:p-5">
               {history.length === 0 ? (
-                <p className="text-xs sm:text-sm text-slate-400 text-center py-3">
+                <p className="text-xs sm:text-sm text-slate-400 text-center py-4">
                   এখনো কোনো উক্তি তৈরি হয়নি। উপরে তোমার মনের কথা লিখে শুরু করো।
                 </p>
               ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col gap-3">
                   {history.map((item) => {
                     const chip = EMOTION_CHIP_MAP[item.emotion]
                     return (
@@ -656,10 +677,10 @@ function App() {
                         <button
                           type="button"
                           onClick={() => handleSelectHistoryItem(item)}
-                          className="w-full text-left rounded-xl border border-slate-800/80 bg-slate-950/50 hover:bg-slate-800/60 hover:border-indigo-500/40 px-3.5 py-3 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 flex flex-col gap-1.5"
+                          className="w-full text-left bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 rounded-2xl p-4 transition-all duration-200 hover:-translate-y-1 shadow-lg shadow-black/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 flex flex-col gap-2"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-slate-200">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/10 px-2.5 py-0.5 text-xs font-medium text-slate-200">
                               <span aria-hidden="true">{chip.emoji}</span>
                               <span>{chip.labelBn}</span>
                             </span>

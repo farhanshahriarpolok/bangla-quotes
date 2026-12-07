@@ -15,13 +15,16 @@ export function LoadingCard({ aspectRatio, background }: LoadingCardProps) {
   const secondaryBarClass = background.isDark
     ? 'bg-white/10'
     : 'bg-slate-200/80'
+  const innerRingClass = background.isDark
+    ? 'ring-1 ring-inset ring-white/15'
+    : 'ring-1 ring-inset ring-black/5'
 
   return (
     <div
       role="status"
       aria-live="polite"
       aria-label="উক্তি তৈরি হচ্ছে"
-      className={`relative overflow-hidden rounded-3xl shadow-2xl ${aspectClasses} ${background.class}`}
+      className={`relative overflow-hidden rounded-3xl shadow-2xl shadow-black/50 ${innerRingClass} ${aspectClasses} ${background.class}`}
     >
       <div className="animate-pulse flex flex-col items-center gap-3.5 w-full">
         <div className={`h-5 md:h-6 w-4/5 rounded-full ${primaryBarClass}`} />
