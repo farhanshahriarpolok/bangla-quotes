@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { toPng } from 'html-to-image'
 import type { Quote } from './data/quotes'
-import { QUOTE_THEMES, type Theme } from './data/themes'
+import { CARD_BACKGROUNDS } from './data/backgrounds'
 import { EMOTION_CHIPS, type EmotionChip } from './data/emotions'
 import {
   QuoteCard,
@@ -19,7 +19,7 @@ import {
   type QuoteFontFamily,
   type QuoteFontSize,
 } from './components/QuoteCard'
-import { ThemeSelector } from './components/ThemeSelector'
+import { BackgroundSelector } from './components/BackgroundSelector'
 import { CustomizerPanel } from './components/CustomizerPanel'
 import { Toast } from './components/Toast'
 import { FeelingInput } from './components/FeelingInput'
@@ -117,11 +117,12 @@ function App() {
   const activeRequestRef = useRef<AbortController | null>(null)
   const requestSeqRef = useRef(0)
 
-  const [currentTheme, setCurrentTheme] = useState<Theme>(QUOTE_THEMES[0])
+  const [selectedBgId, setSelectedBgId] = useState<string>('dark-glass')
+  const selectedBackground =
+    CARD_BACKGROUNDS.find((b) => b.id === selectedBgId) ?? CARD_BACKGROUNDS[0]
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>('1:1')
   const [fontFamily, setFontFamily] = useState<QuoteFontFamily>('tiro')
   const [fontSize, setFontSize] = useState<QuoteFontSize>('md')
-  const [exportThemeMode, setExportThemeMode] = useState<'dark' | 'light'>('dark')
   const [isExporting, setIsExporting] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
   const [isToastVisible, setIsToastVisible] = useState(false)
@@ -239,11 +240,8 @@ function App() {
           // Ignore localStorage quota or private-mode errors
         }
 
-        const matchedTheme = QUOTE_THEMES.find(
-          (t) => t.id === result.suggestedTheme,
-        )
-        if (matchedTheme) {
-          setCurrentTheme(matchedTheme)
+        if (CARD_BACKGROUNDS.some((b) => b.id === result.suggestedTheme)) {
+          setSelectedBgId(result.suggestedTheme)
         }
 
         const newItem: QuoteHistoryItem = {
@@ -343,18 +341,16 @@ function App() {
       id: `hist-${item.ts}-${Date.now()}`,
       text: item.text,
       emotion: item.emotion,
-      suggestedTheme: item.suggestedTheme ?? currentTheme.id,
+      suggestedTheme: item.suggestedTheme ?? selectedBackground.id,
     })
     setStatus('success')
     setErrorMessage(null)
 
-    if (item.suggestedTheme) {
-      const matchedTheme = QUOTE_THEMES.find(
-        (theme) => theme.id === item.suggestedTheme,
-      )
-      if (matchedTheme) {
-        setCurrentTheme(matchedTheme)
-      }
+    if (
+      item.suggestedTheme &&
+      CARD_BACKGROUNDS.some((b) => b.id === item.suggestedTheme)
+    ) {
+      setSelectedBgId(item.suggestedTheme)
     }
   }
 
@@ -394,11 +390,8 @@ function App() {
         pixelRatio: 2,
         cacheBust: true,
         backgroundColor:
-          exportThemeMode === 'light'
-            ? '#FDFDFD'
-            : currentTheme.id === 'dark-glass'
-              ? '#020617'
-              : undefined,
+          selectedBackground.exportBg ||
+          (selectedBackground.isDark ? '#0f172a' : '#FDFDFD'),
       })
       const link = document.createElement('a')
       link.href = dataUrl
@@ -444,19 +437,17 @@ function App() {
           {status === 'loading' ? (
             <LoadingCard
               aspectRatio={aspectRatio}
-              theme={currentTheme}
-              themeMode={exportThemeMode}
+              background={selectedBackground}
             />
           ) : status === 'success' && generatedQuote ? (
             <QuoteCard
               key={generatedQuote.id}
               ref={cardRef}
               quote={{ text: generatedQuote.text }}
-              theme={currentTheme}
+              background={selectedBackground}
               aspectRatio={aspectRatio}
               fontFamily={fontFamily}
               fontSize={fontSize}
-              themeMode={exportThemeMode}
             />
           ) : status === 'fallback' && fallbackQuote ? (
             <>
@@ -467,11 +458,10 @@ function App() {
                 key={fallbackQuote.id}
                 ref={cardRef}
                 quote={fallbackQuote}
-                theme={currentTheme}
+                background={selectedBackground}
                 aspectRatio={aspectRatio}
                 fontFamily={fontFamily}
                 fontSize={fontSize}
-                themeMode={exportThemeMode}
               />
             </>
           ) : status === 'blocked' ? (
@@ -491,11 +481,10 @@ function App() {
               key={generatedQuote.id}
               ref={cardRef}
               quote={{ text: generatedQuote.text }}
-              theme={currentTheme}
+              background={selectedBackground}
               aspectRatio={aspectRatio}
               fontFamily={fontFamily}
               fontSize={fontSize}
-              themeMode={exportThemeMode}
             />
           ) : (
             <>
@@ -503,11 +492,10 @@ function App() {
                 key={welcomeQuote.id}
                 ref={cardRef}
                 quote={welcomeQuote}
-                theme={currentTheme}
+                background={selectedBackground}
                 aspectRatio={aspectRatio}
                 fontFamily={fontFamily}
                 fontSize={fontSize}
-                themeMode={exportThemeMode}
               />
               {showWelcomeHint && (
                 <p
@@ -522,95 +510,69 @@ function App() {
         </div>
 
         {status !== 'blocked' && (
-          <div className="mt-6 w-full max-w-xl flex flex-wrap items-center justify-center gap-3">
-            {status === 'success' ? (
-              <button
-                type="button"
-                onClick={handleRegenerate}
-                disabled={isLoading}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-indigo-950/60 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/25 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-              >
-                <RefreshCw className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>আরেকটা</span>
-              </button>
-            ) : status === 'fallback' ? (
-              <button
-                type="button"
-                onClick={handleRetry}
-                disabled={isLoading}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-indigo-950/60 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/25 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-              >
-                <RefreshCw className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>আবার AI দিয়ে চেষ্টা</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleNextClassicQuote}
-                disabled={isLoading}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-indigo-950/60 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/25 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-              >
-                <Sparkles className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>নতুন উক্তি</span>
-              </button>
-            )}
+          <>
+            <div className="mt-6 w-full flex justify-center">
+              <BackgroundSelector
+                backgrounds={CARD_BACKGROUNDS}
+                selectedBgId={selectedBgId}
+                onSelect={setSelectedBgId}
+              />
+            </div>
 
-            <button
-              type="button"
-              onClick={handleCopyText}
-              disabled={isLoading}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-slate-100 shadow-lg shadow-slate-950/50 transition-all duration-200 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-            >
-              <Copy className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>Copy Text</span>
-            </button>
+            <div className="mt-5 w-full max-w-xl flex flex-wrap items-center justify-center gap-3">
+              {status === 'success' ? (
+                <button
+                  type="button"
+                  onClick={handleRegenerate}
+                  disabled={isLoading}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-indigo-950/60 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/25 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                >
+                  <RefreshCw className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <span>আরেকটা</span>
+                </button>
+              ) : status === 'fallback' ? (
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  disabled={isLoading}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-indigo-950/60 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/25 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                >
+                  <RefreshCw className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <span>আবার AI দিয়ে চেষ্টা</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleNextClassicQuote}
+                  disabled={isLoading}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-indigo-950/60 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/25 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                >
+                  <Sparkles className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <span>নতুন উক্তি</span>
+                </button>
+              )}
 
-            <button
-              type="button"
-              onClick={handleDownload}
-              disabled={isExporting || isLoading}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-slate-950 shadow-lg shadow-emerald-950/60 transition-all duration-200 hover:from-emerald-400 hover:to-teal-400 hover:shadow-emerald-500/25 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-            >
-              <Download className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>{isExporting ? 'Exporting...' : 'Download Image'}</span>
-            </button>
-
-            <div
-              role="group"
-              aria-label="Card theme mode"
-              className="min-h-[44px] inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-md pl-3.5 pr-1.5 py-1 rounded-full border border-white/20"
-            >
-              <span className="text-xs font-medium text-slate-300 select-none">
-                Card:
-              </span>
               <button
                 type="button"
-                data-card-theme-mode="dark"
-                aria-pressed={exportThemeMode === 'dark'}
-                onClick={() => setExportThemeMode('dark')}
-                className={`min-h-[34px] px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
-                  exportThemeMode === 'dark'
-                    ? 'bg-white text-slate-950 shadow-sm'
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
-                }`}
+                onClick={handleCopyText}
+                disabled={isLoading}
+                className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-slate-100 shadow-lg shadow-slate-950/50 transition-all duration-200 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
               >
-                Dark
+                <Copy className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <span>Copy Text</span>
               </button>
+
               <button
                 type="button"
-                data-card-theme-mode="light"
-                aria-pressed={exportThemeMode === 'light'}
-                onClick={() => setExportThemeMode('light')}
-                className={`min-h-[34px] px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
-                  exportThemeMode === 'light'
-                    ? 'bg-white text-slate-950 shadow-sm'
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
-                }`}
+                onClick={handleDownload}
+                disabled={isExporting || isLoading}
+                className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-slate-950 shadow-lg shadow-emerald-950/60 transition-all duration-200 hover:from-emerald-400 hover:to-teal-400 hover:shadow-emerald-500/25 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
               >
-                Light
+                <Download className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <span>{isExporting ? 'Exporting...' : 'Download Image'}</span>
               </button>
             </div>
-          </div>
+          </>
         )}
 
         <div className="mt-6 w-full flex flex-col items-center gap-4">
@@ -646,12 +608,6 @@ function App() {
               Story (9:16)
             </button>
           </div>
-
-          <ThemeSelector
-            themes={QUOTE_THEMES}
-            currentTheme={currentTheme}
-            onSelectTheme={setCurrentTheme}
-          />
 
           <CustomizerPanel
             fontFamily={fontFamily}
