@@ -29,7 +29,7 @@ export async function generateQuoteWithGemini(
   })
 
   const requestPromise = ai.models.generateContent({
-    model: 'gemini-2.0-flash',
+    model: 'gemini-3.5-flash-lite',
     contents: buildUserPrompt(userText, emotionHint),
     config: {
       systemInstruction: SYSTEM_PROMPT,
