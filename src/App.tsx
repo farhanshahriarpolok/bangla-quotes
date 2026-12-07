@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  Bookmark,
+  BookmarkCheck,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -7,7 +9,9 @@ import {
   HeartHandshake,
   History,
   RefreshCw,
+  Share,
   Sparkles,
+  Trash2,
 } from 'lucide-react'
 import { toPng } from 'html-to-image'
 import type { Quote } from './data/quotes'
@@ -27,18 +31,20 @@ import { LoadingCard } from './components/LoadingCard'
 import { ErrorBanner } from './components/ErrorBanner'
 import { generateQuote } from './lib/api'
 import { pickRandomFallback } from './lib/fallbackQuotes'
-import type { Emotion, QuoteHistoryItem } from './types'
+import type { Emotion, QuoteHistoryItem, SavedQuoteItem } from './types'
 
 type AppStatus = 'idle' | 'loading' | 'success' | 'fallback' | 'blocked' | 'error'
 
 interface ActiveGeneratedQuote {
   id: string
   text: string
-  emotion: Emotion
+  author?: string
+  emotion?: Emotion
   suggestedTheme: string
 }
 
 const HISTORY_STORAGE_KEY = 'bangla-quotes-history-v1'
+const SAVED_STORAGE_KEY = 'bangla-quotes-saved-v1'
 const FIRST_GEN_STORAGE_KEY = 'bangla-quotes-first-gen-v1'
 const MAX_HISTORY_ITEMS = 10
 const DEFAULT_BLOCKED_MESSAGE =
@@ -86,6 +92,54 @@ function parseStoredHistory(raw: string | null): QuoteHistoryItem[] {
       }
       if (items.length >= MAX_HISTORY_ITEMS) {
         break
+      }
+    }
+    return items
+  } catch {
+    return []
+  }
+}
+
+function parseStoredSavedQuotes(raw: string | null): SavedQuoteItem[] {
+  if (!raw) {
+    return []
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) {
+      return []
+    }
+    const items: SavedQuoteItem[] = []
+    for (const entry of parsed) {
+      if (
+        entry &&
+        typeof entry === 'object' &&
+        typeof (entry as SavedQuoteItem).id === 'string' &&
+        typeof (entry as SavedQuoteItem).text === 'string' &&
+        (entry as SavedQuoteItem).text.trim().length > 0 &&
+        typeof (entry as SavedQuoteItem).ts === 'number'
+      ) {
+        const candidate = entry as SavedQuoteItem
+        const validEmotion =
+          typeof candidate.emotion === 'string' &&
+          VALID_EMOTIONS.has(candidate.emotion)
+            ? candidate.emotion
+            : undefined
+        items.push({
+          id: candidate.id,
+          text: candidate.text,
+          author:
+            typeof candidate.author === 'string' &&
+            candidate.author.trim().length > 0
+              ? candidate.author
+              : undefined,
+          emotion: validEmotion,
+          suggestedTheme:
+            typeof candidate.suggestedTheme === 'string'
+              ? candidate.suggestedTheme
+              : undefined,
+          ts: candidate.ts,
+        })
       }
     }
     return items
@@ -153,6 +207,13 @@ function App() {
       return []
     }
   })
+  const [savedQuotes, setSavedQuotes] = useState<SavedQuoteItem[]>(() => {
+    try {
+      return parseStoredSavedQuotes(localStorage.getItem(SAVED_STORAGE_KEY))
+    } catch {
+      return []
+    }
+  })
   const [hasCompletedFirstGen, setHasCompletedFirstGen] = useState<boolean>(
     () => {
       try {
@@ -163,12 +224,29 @@ function App() {
     },
   )
   const [isHistoryOpen, setIsHistoryOpen] = useState(false)
+  const [isSavedOpen, setIsSavedOpen] = useState(false)
 
   useEffect(() => {
     return () => {
       activeRequestRef.current?.abort()
     }
   }, [])
+
+  const persistHistory = (items: QuoteHistoryItem[]) => {
+    try {
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(items))
+    } catch {
+      // Ignore localStorage quota or private-mode errors
+    }
+  }
+
+  const persistSavedQuotes = (items: SavedQuoteItem[]) => {
+    try {
+      localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(items))
+    } catch {
+      // Ignore localStorage quota or private-mode errors
+    }
+  }
 
   const showToast = (msg: string) => {
     setToastMessage(msg)
@@ -252,11 +330,7 @@ function App() {
         }
         setHistory((prev) => {
           const next = [newItem, ...prev].slice(0, MAX_HISTORY_ITEMS)
-          try {
-            localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next))
-          } catch {
-            // Ignore localStorage quota or private-mode errors
-          }
+          persistHistory(next)
           return next
         })
         return
@@ -354,21 +428,112 @@ function App() {
     }
   }
 
+  const handleDeleteHistoryItem = (indexToRemove: number) => {
+    setHistory((prev) => {
+      const next = prev.filter((_, idx) => idx !== indexToRemove)
+      persistHistory(next)
+      return next
+    })
+  }
+
+  const handleSelectSavedItem = (item: SavedQuoteItem) => {
+    setGeneratedQuote({
+      id: `saved-view-${item.id}-${Date.now()}`,
+      text: item.text,
+      author: item.author,
+      emotion: item.emotion,
+      suggestedTheme: item.suggestedTheme ?? selectedBackground.id,
+    })
+    setStatus('success')
+    setErrorMessage(null)
+
+    if (
+      item.suggestedTheme &&
+      CARD_BACKGROUNDS.some((b) => b.id === item.suggestedTheme)
+    ) {
+      setSelectedBgId(item.suggestedTheme)
+    }
+  }
+
+  const handleDeleteSavedItem = (idToRemove: string) => {
+    setSavedQuotes((prev) => {
+      const next = prev.filter((item) => item.id !== idToRemove)
+      persistSavedQuotes(next)
+      return next
+    })
+    showToast('সংরক্ষণ সরানো হয়েছে')
+  }
+
+  // Resolve the currently visible quote metadata
+  let activeQuoteText = welcomeQuote.text
+  let activeQuoteAuthor: string | undefined = welcomeQuote.author
+  let activeEmotion: Emotion | undefined = undefined
+
+  if (status === 'success' && generatedQuote) {
+    activeQuoteText = generatedQuote.text
+    activeQuoteAuthor = generatedQuote.author
+    activeEmotion = generatedQuote.emotion
+  } else if (status === 'fallback' && fallbackQuote) {
+    activeQuoteText = fallbackQuote.text
+    activeQuoteAuthor = fallbackQuote.author
+    activeEmotion = undefined
+  } else if (status === 'error' && generatedQuote) {
+    activeQuoteText = generatedQuote.text
+    activeQuoteAuthor = generatedQuote.author
+    activeEmotion = generatedQuote.emotion
+  }
+
+  const savedTextSet = new Set(savedQuotes.map((item) => item.text.trim()))
+  const isCurrentQuoteSaved =
+    status !== 'loading' &&
+    status !== 'blocked' &&
+    activeQuoteText.trim().length > 0 &&
+    savedTextSet.has(activeQuoteText.trim())
+
+  const handleToggleSave = () => {
+    if (
+      status === 'loading' ||
+      status === 'blocked' ||
+      activeQuoteText.trim().length === 0
+    ) {
+      return
+    }
+
+    const normalizedActive = activeQuoteText.trim()
+    if (isCurrentQuoteSaved) {
+      setSavedQuotes((prev) => {
+        const next = prev.filter((item) => item.text.trim() !== normalizedActive)
+        persistSavedQuotes(next)
+        return next
+      })
+      showToast('সংরক্ষণ সরানো হয়েছে')
+      return
+    }
+
+    const newSaved: SavedQuoteItem = {
+      id: `saved-${Date.now()}`,
+      text: activeQuoteText,
+      author: activeQuoteAuthor,
+      emotion: activeEmotion,
+      suggestedTheme: selectedBgId,
+      ts: Date.now(),
+    }
+    setSavedQuotes((prev) => {
+      const next = [newSaved, ...prev]
+      persistSavedQuotes(next)
+      return next
+    })
+    showToast('সংরক্ষণ হয়েছে')
+  }
+
   const handleCopyText = async () => {
     if (status === 'blocked' || status === 'loading') {
       return
     }
 
-    let formattedQuote = ''
-    if (status === 'success' && generatedQuote) {
-      formattedQuote = generatedQuote.text
-    } else if (status === 'fallback' && fallbackQuote) {
-      formattedQuote = `"${fallbackQuote.text}" — ${fallbackQuote.author}`
-    } else if (status === 'error' && generatedQuote) {
-      formattedQuote = generatedQuote.text
-    } else {
-      formattedQuote = `"${welcomeQuote.text}" — ${welcomeQuote.author}`
-    }
+    const formattedQuote = activeQuoteAuthor
+      ? `"${activeQuoteText}" — ${activeQuoteAuthor}`
+      : activeQuoteText
 
     try {
       await navigator.clipboard.writeText(formattedQuote)
@@ -379,8 +544,47 @@ function App() {
     }
   }
 
+  const handleShare = async () => {
+    if (
+      status === 'blocked' ||
+      status === 'loading' ||
+      activeQuoteText.trim().length === 0
+    ) {
+      return
+    }
+
+    const shareText = activeQuoteAuthor
+      ? `"${activeQuoteText}" — ${activeQuoteAuthor}`
+      : activeQuoteText
+
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ text: shareText, title: 'Bangla Quotes' })
+        return
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          return
+        }
+        // Fall through to clipboard copy on non-abort errors
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareText)
+      showToast('লিংক কপি হয়েছে')
+    } catch (error) {
+      console.error('Failed to copy share text:', error)
+      showToast('কপি করা যায়নি')
+    }
+  }
+
   const handleDownload = async () => {
-    if (!cardRef.current || isExporting || status === 'loading' || status === 'blocked') {
+    if (
+      !cardRef.current ||
+      isExporting ||
+      status === 'loading' ||
+      status === 'blocked'
+    ) {
       return
     }
     setIsExporting(true)
@@ -413,7 +617,7 @@ function App() {
     status === 'idle' && history.length === 0 && !hasCompletedFirstGen
 
   const secondaryGlassButtonClass =
-    'bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 active:scale-[0.98] rounded-xl px-4 py-2.5 min-h-[44px] text-sm font-medium text-slate-100 transition-all duration-200 inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950'
+    'bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 active:scale-[0.98] rounded-xl px-2.5 sm:px-3 py-2.5 min-h-[44px] text-xs sm:text-[13px] font-medium text-slate-100 transition-all duration-200 inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950'
 
   return (
     <main className="relative overflow-x-hidden min-h-screen bg-slate-950 text-slate-100">
@@ -451,6 +655,19 @@ function App() {
         )}
 
         <div className="w-full flex flex-col items-center">
+          {isCurrentQuoteSaved && (
+            <div
+              data-testid="saved-indicator"
+              className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 px-3 py-1 text-xs font-medium text-amber-200 shadow-sm"
+            >
+              <BookmarkCheck
+                className="w-3.5 h-3.5 text-amber-300 shrink-0"
+                aria-hidden="true"
+              />
+              <span>সংরক্ষিত</span>
+            </div>
+          )}
+
           {status === 'loading' ? (
             <LoadingCard
               aspectRatio={aspectRatio}
@@ -460,7 +677,10 @@ function App() {
             <QuoteCard
               key={generatedQuote.id}
               ref={cardRef}
-              quote={{ text: generatedQuote.text }}
+              quote={{
+                text: generatedQuote.text,
+                author: generatedQuote.author,
+              }}
               background={selectedBackground}
               aspectRatio={aspectRatio}
               fontFamily={fontFamily}
@@ -497,7 +717,10 @@ function App() {
             <QuoteCard
               key={generatedQuote.id}
               ref={cardRef}
-              quote={{ text: generatedQuote.text }}
+              quote={{
+                text: generatedQuote.text,
+                author: generatedQuote.author,
+              }}
               background={selectedBackground}
               aspectRatio={aspectRatio}
               fontFamily={fontFamily}
@@ -529,15 +752,18 @@ function App() {
         <div className="w-full space-y-6">
           {status !== 'blocked' && (
             <div className="w-full flex flex-col items-center gap-3">
-              <div className="w-full max-w-md flex justify-center">
+              <div className="w-full max-w-xl flex justify-center">
                 {status === 'success' ? (
                   <button
                     type="button"
                     onClick={handleRegenerate}
                     disabled={isLoading}
-                    className={`${secondaryGlassButtonClass} w-full`}
+                    className={`${secondaryGlassButtonClass} w-full sm:max-w-md text-sm`}
                   >
-                    <RefreshCw className="w-4 h-4 shrink-0 text-indigo-300" aria-hidden="true" />
+                    <RefreshCw
+                      className="w-4 h-4 shrink-0 text-indigo-300"
+                      aria-hidden="true"
+                    />
                     <span>আরেকটা</span>
                   </button>
                 ) : status === 'fallback' ? (
@@ -545,9 +771,12 @@ function App() {
                     type="button"
                     onClick={handleRetry}
                     disabled={isLoading}
-                    className={`${secondaryGlassButtonClass} w-full`}
+                    className={`${secondaryGlassButtonClass} w-full sm:max-w-md text-sm`}
                   >
-                    <RefreshCw className="w-4 h-4 shrink-0 text-indigo-300" aria-hidden="true" />
+                    <RefreshCw
+                      className="w-4 h-4 shrink-0 text-indigo-300"
+                      aria-hidden="true"
+                    />
                     <span>আবার AI দিয়ে চেষ্টা</span>
                   </button>
                 ) : (
@@ -555,33 +784,86 @@ function App() {
                     type="button"
                     onClick={handleNextClassicQuote}
                     disabled={isLoading}
-                    className={`${secondaryGlassButtonClass} w-full`}
+                    className={`${secondaryGlassButtonClass} w-full sm:max-w-md text-sm`}
                   >
-                    <Sparkles className="w-4 h-4 shrink-0 text-violet-300" aria-hidden="true" />
+                    <Sparkles
+                      className="w-4 h-4 shrink-0 text-violet-300"
+                      aria-hidden="true"
+                    />
                     <span>নতুন উক্তি</span>
                   </button>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-center gap-3 w-full max-w-md">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full max-w-xl">
                 <button
                   type="button"
                   onClick={handleCopyText}
                   disabled={isLoading}
-                  className={`${secondaryGlassButtonClass} w-full sm:flex-1`}
+                  className={`${secondaryGlassButtonClass} w-full`}
                 >
-                  <Copy className="w-4 h-4 shrink-0 text-slate-300" aria-hidden="true" />
-                  <span>Copy Text</span>
+                  <Copy
+                    className="w-4 h-4 shrink-0 text-slate-300"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">Copy Text</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleDownload}
                   disabled={isExporting || isLoading}
-                  className={`${secondaryGlassButtonClass} w-full sm:flex-1`}
+                  className={`${secondaryGlassButtonClass} w-full`}
                 >
-                  <Download className="w-4 h-4 shrink-0 text-emerald-300" aria-hidden="true" />
-                  <span>{isExporting ? 'Exporting...' : 'Download Image'}</span>
+                  <Download
+                    className="w-4 h-4 shrink-0 text-emerald-300"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">
+                    {isExporting ? 'Exporting...' : 'Download Image'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="share-btn"
+                  onClick={handleShare}
+                  disabled={isLoading}
+                  className={`${secondaryGlassButtonClass} w-full`}
+                >
+                  <Share
+                    className="w-4 h-4 shrink-0 text-sky-300"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">Share</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="save-btn"
+                  aria-pressed={isCurrentQuoteSaved}
+                  onClick={handleToggleSave}
+                  disabled={isLoading}
+                  className={`${secondaryGlassButtonClass} w-full ${
+                    isCurrentQuoteSaved
+                      ? 'bg-amber-500/15 border-amber-400/35 text-amber-200 hover:bg-amber-500/20 hover:border-amber-400/50'
+                      : ''
+                  }`}
+                >
+                  {isCurrentQuoteSaved ? (
+                    <BookmarkCheck
+                      className="w-4 h-4 shrink-0 text-amber-300"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Bookmark
+                      className="w-4 h-4 shrink-0 text-amber-300/90"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="truncate">
+                    {isCurrentQuoteSaved ? 'Saved' : 'Save'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -638,65 +920,194 @@ function App() {
           </div>
         </div>
 
-        <section
-          aria-label="সাম্প্রতিক তৈরি উক্তি"
-          className="w-full bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl overflow-hidden shadow-xl"
-        >
-          <button
-            type="button"
-            onClick={() => setIsHistoryOpen((prev) => !prev)}
-            aria-expanded={isHistoryOpen}
-            className="w-full min-h-[52px] px-5 py-3.5 flex items-center justify-between gap-3 text-left text-sm font-semibold text-slate-200 hover:bg-white/5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+        <div className="w-full space-y-4">
+          <section
+            aria-label="সাম্প্রতিক তৈরি উক্তি"
+            className="w-full bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl overflow-hidden shadow-xl"
           >
-            <span className="inline-flex items-center gap-2.5">
-              <History className="w-4 h-4 text-indigo-300 shrink-0" aria-hidden="true" />
-              <span>সাম্প্রতিক উক্তি</span>
-              <span className="inline-flex items-center justify-center rounded-full bg-indigo-500/20 border border-indigo-400/30 px-2.5 py-0.5 text-xs font-medium text-indigo-200">
-                {history.length}
+            <button
+              type="button"
+              onClick={() => setIsHistoryOpen((prev) => !prev)}
+              aria-expanded={isHistoryOpen}
+              className="w-full min-h-[52px] px-5 py-3.5 flex items-center justify-between gap-3 text-left text-sm font-semibold text-slate-200 hover:bg-white/5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <History
+                  className="w-4 h-4 text-indigo-300 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>সাম্প্রতিক উক্তি</span>
+                <span className="inline-flex items-center justify-center rounded-full bg-indigo-500/20 border border-indigo-400/30 px-2.5 py-0.5 text-xs font-medium text-indigo-200">
+                  {history.length}
+                </span>
               </span>
-            </span>
-            {isHistoryOpen ? (
-              <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
-            )}
-          </button>
-
-          {isHistoryOpen && (
-            <div className="border-t border-white/10 p-4 sm:p-5">
-              {history.length === 0 ? (
-                <p className="text-xs sm:text-sm text-slate-400 text-center py-4">
-                  এখনো কোনো উক্তি তৈরি হয়নি। উপরে তোমার মনের কথা লিখে শুরু করো।
-                </p>
+              {isHistoryOpen ? (
+                <ChevronUp
+                  className="w-4 h-4 text-slate-400 shrink-0"
+                  aria-hidden="true"
+                />
               ) : (
-                <ul className="flex flex-col gap-3">
-                  {history.map((item) => {
-                    const chip = EMOTION_CHIP_MAP[item.emotion]
-                    return (
-                      <li key={`${item.ts}-${item.text.slice(0, 16)}`}>
-                        <button
-                          type="button"
-                          onClick={() => handleSelectHistoryItem(item)}
-                          className="w-full text-left bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 rounded-2xl p-4 transition-all duration-200 hover:-translate-y-1 shadow-lg shadow-black/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 flex flex-col gap-2"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/10 px-2.5 py-0.5 text-xs font-medium text-slate-200">
-                              <span aria-hidden="true">{chip.emoji}</span>
-                              <span>{chip.labelBn}</span>
-                            </span>
-                          </div>
-                          <p className="font-tiro text-sm sm:text-base text-slate-100 leading-relaxed line-clamp-2">
-                            {item.text}
-                          </p>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
+                <ChevronDown
+                  className="w-4 h-4 text-slate-400 shrink-0"
+                  aria-hidden="true"
+                />
               )}
-            </div>
-          )}
-        </section>
+            </button>
+
+            {isHistoryOpen && (
+              <div className="border-t border-white/10 p-4 sm:p-5">
+                {history.length === 0 ? (
+                  <p className="text-xs sm:text-sm text-slate-400 text-center py-4">
+                    এখনো কোনো উক্তি তৈরি হয়নি। উপরে তোমার মনের কথা লিখে শুরু করো।
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-3">
+                    {history.map((item, idx) => {
+                      const chip = EMOTION_CHIP_MAP[item.emotion]
+                      const isItemSaved = savedTextSet.has(item.text.trim())
+                      return (
+                        <li
+                          key={`${item.ts}-${idx}-${item.text.slice(0, 16)}`}
+                          className="relative"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleSelectHistoryItem(item)}
+                            className="w-full text-left bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 rounded-2xl p-4 pr-12 transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-black/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 flex flex-col gap-2"
+                          >
+                            <div className="flex items-center flex-wrap gap-2">
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/10 px-2.5 py-0.5 text-xs font-medium text-slate-200">
+                                <span aria-hidden="true">{chip.emoji}</span>
+                                <span>{chip.labelBn}</span>
+                              </span>
+                              {isItemSaved && (
+                                <span
+                                  data-testid="history-saved-badge"
+                                  className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 text-[11px] font-medium text-amber-200"
+                                >
+                                  <BookmarkCheck
+                                    className="w-3 h-3 text-amber-300 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span>সংরক্ষিত</span>
+                                </span>
+                              )}
+                            </div>
+                            <p className="font-tiro text-sm sm:text-base text-slate-100 leading-relaxed line-clamp-2">
+                              {item.text}
+                            </p>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="ইতিহাস থেকে মুছো"
+                            data-testid="delete-history-item"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleDeleteHistoryItem(idx)
+                            }}
+                            className="absolute top-3 right-3 z-10 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 border border-transparent hover:border-rose-400/30 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
+          </section>
+
+          <section
+            aria-label="সংরক্ষিত উক্তি"
+            data-testid="saved-quotes-section"
+            className="w-full bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl overflow-hidden shadow-xl"
+          >
+            <button
+              type="button"
+              onClick={() => setIsSavedOpen((prev) => !prev)}
+              aria-expanded={isSavedOpen}
+              className="w-full min-h-[52px] px-5 py-3.5 flex items-center justify-between gap-3 text-left text-sm font-semibold text-slate-200 hover:bg-white/5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <Bookmark
+                  className="w-4 h-4 text-amber-300 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>সংরক্ষিত উক্তি</span>
+                <span className="inline-flex items-center justify-center rounded-full bg-amber-500/20 border border-amber-400/30 px-2.5 py-0.5 text-xs font-medium text-amber-200">
+                  {savedQuotes.length}
+                </span>
+              </span>
+              {isSavedOpen ? (
+                <ChevronUp
+                  className="w-4 h-4 text-slate-400 shrink-0"
+                  aria-hidden="true"
+                />
+              ) : (
+                <ChevronDown
+                  className="w-4 h-4 text-slate-400 shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+
+            {isSavedOpen && (
+              <div className="border-t border-white/10 p-4 sm:p-5">
+                {savedQuotes.length === 0 ? (
+                  <p className="text-xs sm:text-sm text-slate-400 text-center py-4">
+                    এখনো কোনো উক্তি সংরক্ষণ করা হয়নি। পছন্দের উক্তিতে Save বাটনে ক্লিক করো।
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-3">
+                    {savedQuotes.map((item) => {
+                      const chip = item.emotion
+                        ? EMOTION_CHIP_MAP[item.emotion]
+                        : undefined
+                      return (
+                        <li key={item.id} className="relative">
+                          <button
+                            type="button"
+                            onClick={() => handleSelectSavedItem(item)}
+                            className="w-full text-left bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 rounded-2xl p-4 pr-12 transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-black/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 flex flex-col gap-2"
+                          >
+                            <div className="flex items-center flex-wrap gap-2">
+                              {chip ? (
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/10 px-2.5 py-0.5 text-xs font-medium text-slate-200">
+                                  <span aria-hidden="true">{chip.emoji}</span>
+                                  <span>{chip.labelBn}</span>
+                                </span>
+                              ) : item.author ? (
+                                <span className="inline-flex items-center rounded-full bg-white/10 border border-white/10 px-2.5 py-0.5 text-xs font-medium text-slate-200">
+                                  — {item.author}
+                                </span>
+                              ) : null}
+                            </div>
+                            <p className="font-tiro text-sm sm:text-base text-slate-100 leading-relaxed line-clamp-2">
+                              {item.text}
+                            </p>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="সংরক্ষণ থেকে মুছো"
+                            data-testid="delete-saved-item"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleDeleteSavedItem(item.id)
+                            }}
+                            className="absolute top-3 right-3 z-10 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 border border-transparent hover:border-rose-400/30 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
 
       <Toast

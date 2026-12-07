@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import type { CardBackground } from '../data/backgrounds'
 
 interface BackgroundSelectorProps {
@@ -56,12 +57,22 @@ export function BackgroundSelector({
                 title={bg.name}
                 data-bg-id={bg.id}
                 onClick={() => onSelect(bg.id)}
-                className={`w-10 h-10 rounded-full shrink-0 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${bg.class} ${
+                className={`w-10 h-10 rounded-full shrink-0 flex items-center justify-center transition-all duration-200 hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${bg.class} ${
                   isSelected
                     ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-110'
-                    : 'opacity-85 hover:opacity-100 hover:scale-105'
+                    : 'opacity-85 hover:opacity-100'
                 }`}
-              />
+              >
+                {isSelected && (
+                  <Check
+                    className={`w-4 h-4 ${
+                      bg.isDark ? 'text-white' : 'text-slate-900'
+                    }`}
+                    strokeWidth={3}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
             )
           })}
         </div>

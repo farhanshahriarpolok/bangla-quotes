@@ -46,3 +46,12 @@ export interface QuoteHistoryItem {
   suggestedTheme?: string
   ts: number
 }
+
+export interface SavedQuoteItem {
+  id: string
+  text: string
+  author?: string
+  emotion?: Emotion
+  suggestedTheme?: string
+  ts: number
+}

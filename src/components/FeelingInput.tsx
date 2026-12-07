@@ -102,7 +102,7 @@ export function FeelingInput({
             type="button"
             onClick={handleClear}
             disabled={isLoading || (text.length === 0 && !selectedEmotion)}
-            className="text-slate-400 hover:text-slate-200 text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed rounded-md px-1.5 py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-rose-500/20 border border-white/15 hover:border-rose-400/40 text-slate-200 hover:text-rose-200 text-xs sm:text-sm font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
           >
             মুছো
           </button>
@@ -155,7 +155,9 @@ export function FeelingInput({
           type="submit"
           aria-label="কথাটা সুন্দর করে বলো"
           disabled={isSubmitDisabled}
-          className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 px-7 py-3 text-base font-semibold text-white shadow-lg shadow-indigo-500/30 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+          className={`w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 px-7 py-3 text-base font-semibold text-white shadow-lg shadow-indigo-500/30 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+            !isSubmitDisabled ? 'animate-cta-glow' : ''
+          }`}
         >
           {isLoading ? (
             <Loader2 className="w-5 h-5 shrink-0 animate-spin" aria-hidden="true" />
