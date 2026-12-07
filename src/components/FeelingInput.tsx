@@ -132,6 +132,7 @@ export function FeelingInput({
               <button
                 key={chip.id}
                 type="button"
+                role="button"
                 aria-pressed={isSelected}
                 data-emotion-chip={chip.id}
                 onClick={() => handleEmotionToggle(chip.id)}
@@ -152,6 +153,7 @@ export function FeelingInput({
       <div className="mt-5 flex justify-end">
         <button
           type="submit"
+          aria-label="কথাটা সুন্দর করে বলো"
           disabled={isSubmitDisabled}
           className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-indigo-950/60 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/25 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
         >

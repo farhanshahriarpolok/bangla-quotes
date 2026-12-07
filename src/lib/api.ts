@@ -8,11 +8,19 @@ export interface GenerateQuoteOptions {
   signal?: AbortSignal
 }
 
+export type GenerateQuoteReason =
+  | 'INVALID_INPUT'
+  | 'RATE_LIMITED'
+  | 'CONFIG_MISSING'
+  | 'GENERATION_FAILED'
+  | 'DEV_API_ERROR'
+  | 'NETWORK'
+
 export type GenerateQuoteResult =
   | { kind: 'ok'; quote: string; emotion: Emotion; suggestedTheme: string }
   | { kind: 'blocked'; message: string }
-  | { kind: 'fallback'; reason: string }
-  | { kind: 'error'; reason: string }
+  | { kind: 'fallback'; reason: GenerateQuoteReason }
+  | { kind: 'error'; reason: GenerateQuoteReason }
 
 export async function generateQuote(
   opts: GenerateQuoteOptions,
@@ -83,7 +91,7 @@ export async function generateQuote(
     if (response.status === 400) {
       return {
         kind: 'error',
-        reason: data?.error === 'INVALID_INPUT' ? 'INVALID_INPUT' : 'INVALID_INPUT',
+        reason: 'INVALID_INPUT',
       }
     }
 

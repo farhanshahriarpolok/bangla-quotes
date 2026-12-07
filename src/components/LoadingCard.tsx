@@ -15,6 +15,7 @@ export function LoadingCard({ aspectRatio, theme }: LoadingCardProps) {
   return (
     <div
       role="status"
+      aria-live="polite"
       aria-label="উক্তি তৈরি হচ্ছে"
       className={`relative overflow-hidden border rounded-3xl shadow-2xl ${aspectClasses} ${theme.bgGradient} ${theme.cardBg}`}
     >
@@ -24,7 +25,7 @@ export function LoadingCard({ aspectRatio, theme }: LoadingCardProps) {
         <div className="h-5 md:h-6 w-3/4 rounded-full bg-current opacity-15" />
         <div className="h-4 md:h-5 w-1/2 rounded-full bg-current opacity-10 mt-1" />
       </div>
-      <span className="sr-only">তোমার মনের কথা সাজানো হচ্ছে…</span>
+      <span className="sr-only">উক্তি তৈরি হচ্ছে</span>
     </div>
   )
 }

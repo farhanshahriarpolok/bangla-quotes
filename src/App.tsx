@@ -39,6 +39,7 @@ interface ActiveGeneratedQuote {
 }
 
 const HISTORY_STORAGE_KEY = 'bangla-quotes-history-v1'
+const FIRST_GEN_STORAGE_KEY = 'bangla-quotes-first-gen-v1'
 const MAX_HISTORY_ITEMS = 10
 const DEFAULT_BLOCKED_MESSAGE =
   'এই মুহূর্তে এটা নিয়ে কিছু লিখতে পারছি না। প্রয়োজনে কাছের কারো সাথে কথা বলো।'
@@ -93,25 +94,21 @@ function parseStoredHistory(raw: string | null): QuoteHistoryItem[] {
   }
 }
 
-function getFallbackBannerMessage(reason: string): string {
-  switch (reason) {
-    case 'RATE_LIMITED':
-      return 'অনেকগুলো অনুরোধ হয়ে গেছে—একটু পরে আবার চেষ্টা করো। তার আগে একটা ক্লাসিক উক্তি দেখো।'
-    case 'NETWORK':
-      return 'নেটওয়ার্কে সমস্যা হয়েছে—একটু পরে আবার চেষ্টা করো। এখন একটা ক্লাসিক উক্তি দেখাচ্ছি।'
-    default:
-      return 'এখন AI দিয়ে উক্তি তৈরি করা যায়নি—তবে একটা ক্লাসিক উক্তি এনে দিয়েছি।'
-  }
-}
-
-function getErrorBannerMessage(reason: string): string {
+function getErrorMessageForReason(reason: string): string {
   switch (reason) {
     case 'INVALID_INPUT':
-      return 'অনুগ্রহ করে ৩ থেকে ৫০০ অক্ষরের মধ্যে তোমার মনের কথা লেখো।'
+      return 'অন্তত ৩ অক্ষর লেখো'
+    case 'RATE_LIMITED':
+      return 'একটু দেরি করো, এখন অনেক বেশি চেষ্টা হচ্ছে'
     case 'CONFIG_MISSING':
-      return 'সার্ভার কনফিগারেশনে সমস্যা আছে। একটু পরে আবার চেষ্টা করো।'
+      return 'সার্ভারে সমস্যা হচ্ছে, একটু পরে চেষ্টা করো'
+    case 'GENERATION_FAILED':
+      return 'উক্তি বানাতে সমস্যা হলো, আবার চেষ্টা করো'
+    case 'NETWORK':
+    case 'DEV_API_ERROR':
+      return 'ইন্টারনেটে সমস্যা হচ্ছে'
     default:
-      return 'সার্ভারে সাময়িক সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করো।'
+      return 'উক্তি বানাতে সমস্যা হলো, আবার চেষ্টা করো'
   }
 }
 
@@ -147,17 +144,25 @@ function App() {
   const [lastSubmittedEmotion, setLastSubmittedEmotion] = useState<
     Emotion | undefined
   >(undefined)
-  const [history, setHistory] = useState<QuoteHistoryItem[]>([])
+  const [history, setHistory] = useState<QuoteHistoryItem[]>(() => {
+    try {
+      return parseStoredHistory(localStorage.getItem(HISTORY_STORAGE_KEY))
+    } catch {
+      return []
+    }
+  })
+  const [hasCompletedFirstGen, setHasCompletedFirstGen] = useState<boolean>(
+    () => {
+      try {
+        return localStorage.getItem(FIRST_GEN_STORAGE_KEY) === '1'
+      } catch {
+        return false
+      }
+    },
+  )
   const [isHistoryOpen, setIsHistoryOpen] = useState(false)
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(HISTORY_STORAGE_KEY)
-      setHistory(parseStoredHistory(stored))
-    } catch {
-      setHistory([])
-    }
-
     return () => {
       activeRequestRef.current?.abort()
     }
@@ -173,7 +178,7 @@ function App() {
   }, [])
 
   const runGeneration = useCallback(
-    async (text: string, emotionHint?: Emotion) => {
+    async (text: string, emotionHint?: Emotion, previousQuoteText?: string) => {
       activeRequestRef.current?.abort()
       const controller = new AbortController()
       activeRequestRef.current = controller
@@ -186,7 +191,7 @@ function App() {
       setStatus('loading')
       setErrorMessage(null)
 
-      const result = await generateQuote({
+      let result = await generateQuote({
         userText: text,
         emotionHint,
         signal: controller.signal,
@@ -194,6 +199,26 @@ function App() {
 
       if (reqId !== requestSeqRef.current) {
         return
+      }
+
+      if (
+        previousQuoteText !== undefined &&
+        result.kind === 'ok' &&
+        result.quote.trim() === previousQuoteText.trim()
+      ) {
+        const retryResult = await generateQuote({
+          userText: text,
+          emotionHint,
+          signal: controller.signal,
+        })
+
+        if (reqId !== requestSeqRef.current) {
+          return
+        }
+
+        if (retryResult.kind === 'ok') {
+          result = retryResult
+        }
       }
 
       if (result.kind === 'ok') {
@@ -206,9 +231,15 @@ function App() {
         setGeneratedQuote(nextQuote)
         setStatus('success')
         setErrorMessage(null)
+        setHasCompletedFirstGen(true)
+        try {
+          localStorage.setItem(FIRST_GEN_STORAGE_KEY, '1')
+        } catch {
+          // Ignore localStorage quota or private-mode errors
+        }
 
         const matchedTheme = QUOTE_THEMES.find(
-          (theme) => theme.id === result.suggestedTheme,
+          (t) => t.id === result.suggestedTheme,
         )
         if (matchedTheme) {
           setCurrentTheme(matchedTheme)
@@ -244,12 +275,12 @@ function App() {
         setFallbackQuote((prev) =>
           pickRandomFallback(prev?.id ?? welcomeQuote.id),
         )
-        setErrorMessage(getFallbackBannerMessage(result.reason))
+        setErrorMessage(getErrorMessageForReason(result.reason))
         setStatus('fallback')
         return
       }
 
-      setErrorMessage(getErrorBannerMessage(result.reason))
+      setErrorMessage(getErrorMessageForReason(result.reason))
       setStatus('error')
     },
     [welcomeQuote.id],
@@ -261,6 +292,25 @@ function App() {
     },
     [runGeneration],
   )
+
+  const handleRegenerate = useCallback(() => {
+    const textToSend =
+      lastSubmittedText || userText || generatedQuote?.text || ''
+    const emotionToSend =
+      lastSubmittedEmotion ?? selectedEmotion ?? generatedQuote?.emotion
+    if (textToSend.trim().length < 3) {
+      return
+    }
+    void runGeneration(textToSend, emotionToSend, generatedQuote?.text)
+  }, [
+    generatedQuote?.emotion,
+    generatedQuote?.text,
+    lastSubmittedEmotion,
+    lastSubmittedText,
+    runGeneration,
+    selectedEmotion,
+    userText,
+  ])
 
   const handleRetry = useCallback(() => {
     const textToSend =
@@ -325,10 +375,10 @@ function App() {
 
     try {
       await navigator.clipboard.writeText(formattedQuote)
-      showToast('Quote copied to clipboard!')
+      showToast('কপি হয়েছে')
     } catch (error) {
       console.error('Failed to copy quote text:', error)
-      showToast('Failed to copy quote.')
+      showToast('কপি করা যায়নি')
     }
   }
 
@@ -349,7 +399,7 @@ function App() {
       link.href = dataUrl
       link.download = 'bangla-quote.png'
       link.click()
-      showToast('Image downloaded successfully!')
+      showToast('ছবি সেভ হয়েছে')
     } catch (error) {
       console.error('Failed to export quote card image:', error)
     } finally {
@@ -361,6 +411,8 @@ function App() {
   const showBanner =
     errorMessage !== null &&
     (status === 'error' || status === 'fallback' || status === 'blocked')
+  const showWelcomeHint =
+    status === 'idle' && history.length === 0 && !hasCompletedFirstGen
 
   return (
     <main className="relative overflow-hidden min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 pb-20 bg-slate-950 text-slate-100">
@@ -434,15 +486,25 @@ function App() {
               fontSize={fontSize}
             />
           ) : (
-            <QuoteCard
-              key={welcomeQuote.id}
-              ref={cardRef}
-              quote={welcomeQuote}
-              theme={currentTheme}
-              aspectRatio={aspectRatio}
-              fontFamily={fontFamily}
-              fontSize={fontSize}
-            />
+            <>
+              <QuoteCard
+                key={welcomeQuote.id}
+                ref={cardRef}
+                quote={welcomeQuote}
+                theme={currentTheme}
+                aspectRatio={aspectRatio}
+                fontFamily={fontFamily}
+                fontSize={fontSize}
+              />
+              {showWelcomeHint && (
+                <p
+                  data-testid="welcome-hint"
+                  className="mt-3 text-xs sm:text-sm text-slate-400 text-center"
+                >
+                  নিজের কথায় একটা উক্তি বানাতে উপরে লেখো
+                </p>
+              )}
+            </>
           )}
         </div>
 
@@ -451,7 +513,7 @@ function App() {
             {status === 'success' ? (
               <button
                 type="button"
-                onClick={handleRetry}
+                onClick={handleRegenerate}
                 disabled={isLoading}
                 className="min-h-[44px] inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-6 sm:px-7 py-3 text-sm sm:text-base font-semibold text-white shadow-lg shadow-indigo-950/60 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/25 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
               >
