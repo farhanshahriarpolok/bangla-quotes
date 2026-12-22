@@ -130,3 +130,14 @@ This project is configured for zero-config deployment on **Vercel**:
 - **Keep Secrets Local**: Do **NOT** commit `.env.local` to Git.
 - `vercel.json` includes SPA fallback rewrites (`/(.*) -> /index.html`) so client-side routing works seamlessly on refresh and direct navigation.
 - Connect the GitHub repository to Vercel (Framework Preset: **Vite**, Build Command: `npm run build`, Output Directory: `dist`) and deploy.
+
+---
+
+## 🗺️ Roadmap / TODO
+
+| Status | Task |
+| :--- | :--- |
+| ⏳ Planned | Add screenshots to `screenshots/` directory |
+| ⏳ Planned | Expand test coverage (components, API handlers) |
+| ⏳ Planned | Add LICENSE badge to README |
+| ✅ Active | CI/CD pipeline active |
