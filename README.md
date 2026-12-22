@@ -10,7 +10,7 @@ Generate beautiful Bangla quotes and export them as premium share cards for soci
 
 ### 🌐 Live Demo
 
-👉 **[https://bangla-quotes.vercel.app](https://bangla-quotes.vercel.app)**
+👉 **[https://bangla-quotes-six.vercel.app](https://bangla-quotes-six.vercel.app)**
 
 > 📸 Preview screenshots can be placed inside the [`screenshots/`](./screenshots) directory.
 
