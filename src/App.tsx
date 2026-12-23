@@ -153,16 +153,17 @@ function getErrorMessageForReason(reason: string): string {
     case 'INVALID_INPUT':
       return 'অন্তত ৩ অক্ষর লেখো'
     case 'RATE_LIMITED':
-      return 'একটু দেরি করো, এখন অনেক বেশি চেষ্টা হচ্ছে'
-    case 'CONFIG_MISSING':
-      return 'সার্ভারে সমস্যা হচ্ছে, একটু পরে চেষ্টা করো'
-    case 'GENERATION_FAILED':
-      return 'উক্তি বানাতে সমস্যা হলো, আবার চেষ্টা করো'
+      return 'একটু পর আবার চেষ্টা করুন — ক্লাসিক কোট দেখানো হচ্ছে'
+    case 'OFFLINE':
     case 'NETWORK':
+      return 'ইন্টারনেট সংযোগ নেই — ক্লাসিক কোট দেখানো হচ্ছে'
+    case 'CONFIG_MISSING':
+    case 'SERVER_ERROR':
     case 'DEV_API_ERROR':
-      return 'ইন্টারনেটে সমস্যা হচ্ছে'
+    case 'GENERATION_FAILED':
+    case 'TIMEOUT':
     default:
-      return 'উক্তি বানাতে সমস্যা হলো, আবার চেষ্টা করো'
+      return 'AI সার্ভিসে সাময়িক সমস্যা — ক্লাসিক কোট দেখানো হচ্ছে'
   }
 }
 
@@ -178,6 +179,7 @@ function App() {
   const [fontFamily, setFontFamily] = useState<QuoteFontFamily>('tiro')
   const [fontSize, setFontSize] = useState<QuoteFontSize>('md')
   const [isExporting, setIsExporting] = useState(false)
+  const [isSharing, setIsSharing] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
   const [isToastVisible, setIsToastVisible] = useState(false)
 
@@ -483,11 +485,12 @@ function App() {
     activeEmotion = generatedQuote.emotion
   }
 
+  const hasQuote = activeQuoteText.trim().length > 0
   const savedTextSet = new Set(savedQuotes.map((item) => item.text.trim()))
   const isCurrentQuoteSaved =
     status !== 'loading' &&
     status !== 'blocked' &&
-    activeQuoteText.trim().length > 0 &&
+    hasQuote &&
     savedTextSet.has(activeQuoteText.trim())
 
   const handleToggleSave = () => {
@@ -527,7 +530,7 @@ function App() {
   }
 
   const handleCopyText = async () => {
-    if (status === 'blocked' || status === 'loading') {
+    if (status === 'blocked' || status === 'loading' || !hasQuote) {
       return
     }
 
@@ -545,11 +548,7 @@ function App() {
   }
 
   const handleShare = async () => {
-    if (
-      status === 'blocked' ||
-      status === 'loading' ||
-      activeQuoteText.trim().length === 0
-    ) {
+    if (status === 'blocked' || status === 'loading' || !hasQuote || isSharing) {
       return
     }
 
@@ -557,24 +556,29 @@ function App() {
       ? `"${activeQuoteText}" — ${activeQuoteAuthor}`
       : activeQuoteText
 
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ text: shareText, title: 'Bangla Quotes' })
-        return
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') {
-          return
-        }
-        // Fall through to clipboard copy on non-abort errors
-      }
-    }
-
+    setIsSharing(true)
     try {
-      await navigator.clipboard.writeText(shareText)
-      showToast('লিংক কপি হয়েছে')
-    } catch (error) {
-      console.error('Failed to copy share text:', error)
-      showToast('কপি করা যায়নি')
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ text: shareText, title: 'Bangla Quotes' })
+          return
+        } catch (error) {
+          if (error instanceof DOMException && error.name === 'AbortError') {
+            return
+          }
+          // Fall through to clipboard copy on non-abort errors
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(shareText)
+        showToast('লিংক কপি হয়েছে')
+      } catch (error) {
+        console.error('Failed to copy share text:', error)
+        showToast('কপি করা যায়নি')
+      }
+    } finally {
+      setIsSharing(false)
     }
   }
 
@@ -583,7 +587,8 @@ function App() {
       !cardRef.current ||
       isExporting ||
       status === 'loading' ||
-      status === 'blocked'
+      status === 'blocked' ||
+      !hasQuote
     ) {
       return
     }
@@ -799,7 +804,7 @@ function App() {
                 <button
                   type="button"
                   onClick={handleCopyText}
-                  disabled={isLoading}
+                  disabled={isLoading || !hasQuote}
                   className={`${secondaryGlassButtonClass} w-full`}
                 >
                   <Copy
@@ -812,7 +817,7 @@ function App() {
                 <button
                   type="button"
                   onClick={handleDownload}
-                  disabled={isExporting || isLoading}
+                  disabled={isExporting || isLoading || !hasQuote}
                   className={`${secondaryGlassButtonClass} w-full`}
                 >
                   <Download
@@ -828,7 +833,7 @@ function App() {
                   type="button"
                   data-testid="share-btn"
                   onClick={handleShare}
-                  disabled={isLoading}
+                  disabled={isLoading || isSharing || !hasQuote}
                   className={`${secondaryGlassButtonClass} w-full`}
                 >
                   <Share
@@ -843,7 +848,7 @@ function App() {
                   data-testid="save-btn"
                   aria-pressed={isCurrentQuoteSaved}
                   onClick={handleToggleSave}
-                  disabled={isLoading}
+                  disabled={isLoading || !hasQuote}
                   className={`${secondaryGlassButtonClass} w-full ${
                     isCurrentQuoteSaved
                       ? 'bg-amber-500/15 border-amber-400/35 text-amber-200 hover:bg-amber-500/20 hover:border-amber-400/50'

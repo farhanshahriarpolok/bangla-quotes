@@ -13,7 +13,10 @@ export type GenerateQuoteReason =
   | 'RATE_LIMITED'
   | 'CONFIG_MISSING'
   | 'GENERATION_FAILED'
+  | 'SERVER_ERROR'
   | 'DEV_API_ERROR'
+  | 'TIMEOUT'
+  | 'OFFLINE'
   | 'NETWORK'
 
 export type GenerateQuoteResult =
@@ -25,6 +28,10 @@ export type GenerateQuoteResult =
 export async function generateQuote(
   opts: GenerateQuoteOptions,
 ): Promise<GenerateQuoteResult> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { kind: 'fallback', reason: 'OFFLINE' }
+  }
+
   const controller = new AbortController()
   const onExternalAbort = () => {
     controller.abort()
@@ -85,7 +92,7 @@ export async function generateQuote(
         return { kind: 'fallback', reason: 'GENERATION_FAILED' }
       }
 
-      return { kind: 'fallback', reason: 'NETWORK' }
+      return { kind: 'fallback', reason: 'SERVER_ERROR' }
     }
 
     if (response.status === 400) {
@@ -101,9 +108,9 @@ export async function generateQuote(
 
     if (response.status === 500) {
       return {
-        kind: 'error',
+        kind: 'fallback',
         reason:
-          data?.error === 'CONFIG_MISSING' ? 'CONFIG_MISSING' : 'DEV_API_ERROR',
+          data?.error === 'CONFIG_MISSING' ? 'CONFIG_MISSING' : 'SERVER_ERROR',
       }
     }
 
@@ -111,9 +118,18 @@ export async function generateQuote(
       return { kind: 'fallback', reason: 'GENERATION_FAILED' }
     }
 
-    return { kind: 'fallback', reason: 'NETWORK' }
-  } catch {
-    return { kind: 'fallback', reason: 'NETWORK' }
+    return { kind: 'fallback', reason: 'SERVER_ERROR' }
+  } catch (err: unknown) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { kind: 'fallback', reason: 'OFFLINE' }
+    }
+    if (err instanceof TypeError) {
+      return { kind: 'fallback', reason: 'OFFLINE' }
+    }
+    if (err instanceof Error && err.name === 'AbortError') {
+      return { kind: 'fallback', reason: 'TIMEOUT' }
+    }
+    return { kind: 'fallback', reason: 'SERVER_ERROR' }
   } finally {
     clearTimeout(timerId)
     if (opts.signal) {
